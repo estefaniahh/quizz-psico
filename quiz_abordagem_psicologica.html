@@ -1,0 +1,217 @@
+
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+body{font-family:var(--font-sans)}
+#app{padding:1rem;max-width:420px;margin:0 auto}
+.screen{display:none}
+.screen.active{display:block}
+.progress-bar{height:4px;background:var(--color-border-tertiary);border-radius:2px;margin-bottom:1.5rem}
+.progress-fill{height:100%;border-radius:2px;transition:width .4s ease;background:#7F77DD}
+.q-num{font-size:12px;color:var(--color-text-secondary);margin-bottom:.5rem}
+.q-text{font-size:16px;font-weight:500;color:var(--color-text-primary);margin-bottom:1.25rem;line-height:1.5}
+.options{display:flex;flex-direction:column;gap:10px}
+.opt{padding:14px 16px;border:0.5px solid var(--color-border-secondary);border-radius:var(--border-radius-lg);background:var(--color-background-primary);font-size:14px;color:var(--color-text-primary);text-align:left;cursor:pointer;line-height:1.4;transition:all .15s}
+.opt:hover{background:var(--color-background-secondary);border-color:var(--color-border-primary)}
+.opt.selected{border-width:2px;border-color:#7F77DD;background:#EEEDFE;color:#3C3489}
+.btn-next{margin-top:1.25rem;width:100%;padding:13px;border-radius:var(--border-radius-lg);border:none;background:#7F77DD;color:#fff;font-size:15px;font-weight:500;cursor:pointer;display:none}
+.btn-next.visible{display:block}
+
+.result-card{border-radius:var(--border-radius-lg);padding:1.5rem;margin-bottom:1rem}
+.result-name{font-size:22px;font-weight:500;margin-bottom:.25rem}
+.result-sub{font-size:14px;margin-bottom:1rem;opacity:.85}
+.result-desc{font-size:14px;line-height:1.65;color:var(--color-text-primary);background:var(--color-background-primary);border-radius:var(--border-radius-md);padding:1rem;margin-bottom:1rem}
+.thinkers{font-size:13px;color:var(--color-text-secondary);margin-bottom:1.25rem}
+.thinkers span{font-weight:500;color:var(--color-text-primary)}
+.disclaimer{font-size:11px;color:var(--color-text-tertiary);border-top:0.5px solid var(--color-border-tertiary);padding-top:.75rem;line-height:1.5}
+.btn-retry{width:100%;padding:11px;border-radius:var(--border-radius-lg);border:0.5px solid var(--color-border-secondary);background:var(--color-background-secondary);font-size:14px;cursor:pointer;color:var(--color-text-primary);margin-top:.75rem}
+.intro-title{font-size:20px;font-weight:500;margin-bottom:.5rem;color:var(--color-text-primary)}
+.intro-sub{font-size:14px;color:var(--color-text-secondary);line-height:1.6;margin-bottom:1.5rem}
+.btn-start{width:100%;padding:13px;border-radius:var(--border-radius-lg);border:none;background:#7F77DD;color:#fff;font-size:15px;font-weight:500;cursor:pointer}
+.tag{display:inline-block;font-size:11px;padding:3px 10px;border-radius:var(--border-radius-md);margin-bottom:1rem}
+</style>
+
+<div id="app">
+  <div id="intro" class="screen active">
+    <div style="font-size:32px;margin-bottom:1rem">🧠</div>
+    <div class="intro-title">Qual abordagem combina com você?</div>
+    <div class="intro-sub">6 situações do cotidiano. Ao final, descubra qual corrente teórica da psicologia fala mais com a sua forma de ver o mundo.</div>
+    <button class="btn-start" onclick="startQuiz()">Começar →</button>
+  </div>
+
+  <div id="quiz" class="screen">
+    <div class="progress-bar"><div class="progress-fill" id="progress" style="width:0%"></div></div>
+    <div class="q-num" id="qnum"></div>
+    <div class="q-text" id="qtext"></div>
+    <div class="options" id="opts"></div>
+    <button class="btn-next" id="btn-next" onclick="nextQ()">Próxima →</button>
+  </div>
+
+  <div id="result" class="screen"></div>
+</div>
+
+<script>
+const questions = [
+  {
+    text: "Você está passando por um momento difícil e decide conversar sobre isso. O que prefere?",
+    opts: [
+      {text:"Explorar o que essa situação diz sobre sua história de vida e experiências passadas", a:"P"},
+      {text:"Identificar pensamentos e comportamentos concretos que podem estar mantendo o problema", a:"B"},
+      {text:"Encontrar um espaço onde possa falar livremente, sem julgamentos, e chegar às suas próprias conclusões", a:"H"},
+      {text:"Refletir sobre como o contexto social e as relações ao seu redor influenciaram o que você está sentindo", a:"C"},
+    ]
+  },
+  {
+    text: "Você precisa aprender algo novo e complexo. Como costuma aprender melhor?",
+    opts: [
+      {text:"Buscando conexões com experiências pessoais marcantes — aprendo quando algo ressoa em mim", a:"P"},
+      {text:"Praticando repetidamente e recebendo feedback imediato sobre meu desempenho", a:"B"},
+      {text:"Quando o conteúdo faz sentido pra mim e eu sinto que fui ativo no processo", a:"H"},
+      {text:"Discutindo com outras pessoas e situando o tema num contexto mais amplo", a:"C"},
+    ]
+  },
+  {
+    text: "Um conflito surgiu num relacionamento próximo. Qual é sua primeira reação?",
+    opts: [
+      {text:"Fico refletindo sobre o que esse conflito desperta em mim — às vezes parece repetição de algo antigo", a:"P"},
+      {text:"Prefiro focar no que foi dito e feito concretamente, e pensar em como mudar o padrão", a:"B"},
+      {text:"Sinto necessidade de ser autêntico e dizer o que realmente penso e sinto, mesmo que seja difícil", a:"H"},
+      {text:"Tento entender a situação de cada um antes de qualquer conclusão — o contexto importa muito", a:"C"},
+    ]
+  },
+  {
+    text: "O que mais te motiva em algo que você faz com dedicação?",
+    opts: [
+      {text:"Quando percebo que aquilo tem um sentido profundo pra mim, mesmo que não consiga explicar direito", a:"P"},
+      {text:"Ver resultados tangíveis e saber que meu esforço gerou uma mudança real", a:"B"},
+      {text:"Sentir que estou crescendo como pessoa e sendo fiel ao que acredito", a:"H"},
+      {text:"Perceber que meu trabalho tem impacto nas pessoas e no coletivo ao meu redor", a:"C"},
+    ]
+  },
+  {
+    text: "Você lida com uma emoção intensa, como raiva ou tristeza. O que costuma fazer?",
+    opts: [
+      {text:"Tento entender de onde vem aquela emoção — geralmente tem uma origem que vale investigar", a:"P"},
+      {text:"Procuro identificar o que ativou essa emoção e pensar em formas de responder diferente da próxima vez", a:"B"},
+      {text:"Tento acolher o que estou sentindo sem me julgar — a emoção tem um recado importante", a:"H"},
+      {text:"Compartilho com pessoas de confiança — falar sobre isso me ajuda a processar e a me situar", a:"C"},
+    ]
+  },
+  {
+    text: "Qual dessas matérias do colégio mais te atraía?",
+    opts: [
+      {text:"Literatura ou Artes — gostava de interpretar símbolos, metáforas e o que está nas entrelinhas", a:"P"},
+      {text:"Educação Física ou Biologia — aprender fazendo e ver o corpo e o comportamento em ação", a:"B"},
+      {text:"Filosofia ou Ética — questionar, refletir sobre sentido e valores me energizava", a:"H"},
+      {text:"História ou Sociologia — entender como a sociedade molda as pessoas sempre fez sentido pra mim", a:"C"},
+    ]
+  }
+];
+
+const profiles = {
+  P: {
+    name:"Psicanálise",
+    sub:"O inconsciente como território a explorar",
+    color:"#EEEDFE",
+    border:"#7F77DD",
+    text:"#3C3489",
+    desc:"A psicanálise compreende o ser humano a partir de uma vida psíquica que vai muito além do que conseguimos acessar conscientemente. O sofrimento, nessa perspectiva, muitas vezes fala de conflitos internos, memórias e desejos que foram reprimidos — e que se expressam de formas indiretas. Curar não é eliminar sintomas, mas compreender o que eles dizem.",
+    thinkers:"Sigmund Freud, Jacques Lacan, Melanie Klein"
+  },
+  B: {
+    name:"Behaviorismo",
+    sub:"O comportamento como ponto de partida",
+    color:"#EAF3DE",
+    border:"#639922",
+    text:"#27500A",
+    desc:"O behaviorismo parte do princípio de que o comportamento humano é aprendido e pode ser modificado. O sofrimento psíquico é compreendido como padrões de resposta que foram reforçados ao longo da história do indivíduo — e, portanto, podem ser ressignificados por meio de novas experiências e aprendizagens.",
+    thinkers:"B. F. Skinner, John Watson, Ivan Pavlov"
+  },
+  H: {
+    name:"Humanismo",
+    sub:"A potência do ser humano como centro",
+    color:"#FAEEDA",
+    border:"#BA7517",
+    text:"#412402",
+    desc:"A abordagem humanista vê o ser humano como um ser em constante processo de desenvolvimento, com capacidade inata de crescimento e autorrealização. O sofrimento surge quando esse processo é bloqueado — por julgamentos, ambientes opressivos ou desconexão consigo mesmo. O objetivo é criar condições para que a pessoa floresça.",
+    thinkers:"Carl Rogers, Abraham Maslow, Rollo May"
+  },
+  C: {
+    name:"Histórico-Cultural",
+    sub:"A subjetividade forjada pelo social",
+    color:"#E1F5EE",
+    border:"#1D9E75",
+    text:"#04342C",
+    desc:"A abordagem histórico-cultural entende que o psiquismo humano é constituído nas relações sociais e mediado pela cultura, linguagem e história. O sofrimento não é apenas individual — ele reflete as contradições do contexto em que a pessoa vive. Compreender a pessoa é compreender o mundo que a formou.",
+    thinkers:"Lev Vygotsky, Alexei Leontiev, Ignácio Martín-Baró"
+  }
+};
+
+let cur = 0, answers = {P:0,B:0,H:0,C:0}, sel = null;
+
+function startQuiz(){
+  document.getElementById('intro').classList.remove('active');
+  document.getElementById('quiz').classList.add('active');
+  showQ();
+}
+
+function showQ(){
+  const q = questions[cur];
+  document.getElementById('qnum').textContent = `Pergunta ${cur+1} de ${questions.length}`;
+  document.getElementById('qtext').textContent = q.text;
+  document.getElementById('progress').style.width = (cur/questions.length*100)+'%';
+  sel = null;
+  document.getElementById('btn-next').classList.remove('visible');
+  const container = document.getElementById('opts');
+  container.innerHTML = '';
+  const shuffled = [...q.opts].sort(()=>Math.random()-.5);
+  shuffled.forEach((o,i)=>{
+    const btn = document.createElement('button');
+    btn.className = 'opt';
+    btn.textContent = o.text;
+    btn.onclick = () => {
+      document.querySelectorAll('.opt').forEach(b=>b.classList.remove('selected'));
+      btn.classList.add('selected');
+      sel = o.a;
+      document.getElementById('btn-next').classList.add('visible');
+      if(cur===questions.length-1) document.getElementById('btn-next').textContent = 'Ver resultado →';
+      else document.getElementById('btn-next').textContent = 'Próxima →';
+    };
+    container.appendChild(btn);
+  });
+}
+
+function nextQ(){
+  if(!sel) return;
+  answers[sel]++;
+  cur++;
+  if(cur >= questions.length){ showResult(); return; }
+  showQ();
+}
+
+function showResult(){
+  document.getElementById('quiz').classList.remove('active');
+  const winner = Object.entries(answers).sort((a,b)=>b[1]-a[1])[0][0];
+  const p = profiles[winner];
+  const r = document.getElementById('result');
+  r.innerHTML = `
+    <div class="result-card" style="background:${p.color};border:2px solid ${p.border}">
+      <div class="tag" style="background:${p.border};color:#fff">${p.name}</div>
+      <div class="result-name" style="color:${p.text}">${p.name}</div>
+      <div class="result-sub" style="color:${p.text}">${p.sub}</div>
+    </div>
+    <div class="result-desc">${p.desc}</div>
+    <div class="thinkers">Pensadores associados: <span>${p.thinkers}</span></div>
+    <div class="disclaimer">⚠️ Este quiz é uma ferramenta exploratória criada para fins didáticos. Não representa uma avaliação clínica, diagnóstico psicológico ou indicação de abordagem terapêutica. Desenvolvido para apresentação sobre avaliação psicológica e escolha de carreira.</div>
+    <button class="btn-retry" onclick="resetQuiz()">Refazer quiz</button>
+  `;
+  r.classList.add('active');
+}
+
+function resetQuiz(){
+  cur=0; answers={P:0,B:0,H:0,C:0}; sel=null;
+  document.getElementById('result').classList.remove('active');
+  document.getElementById('result').innerHTML='';
+  document.getElementById('quiz').classList.add('active');
+  showQ();
+}
+</script>
